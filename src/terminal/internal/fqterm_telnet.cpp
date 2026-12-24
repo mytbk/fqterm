@@ -331,6 +331,28 @@ void FQTermTelnet::windowSizeChanged(int x, int y) {
       socket->setTermSize(x, y);
       return;
     }
+    if (hostType_ == 0 && protocolType_ == 1) {
+      // A BBS learns the screen size through the Telnet NAWS option.  If
+      // it is reached through a plain OpenSSH server, OpenSSH does not
+      // ask for NAWS and the BBS does not read the pty window size, so
+      // send our size without waiting for the server to request it.
+      QByteArray cmd(12, '\0');
+      cmd[0] = (char)TCIAC;
+      cmd[1] = (char)TCWILL;
+      cmd[2] = (char)TONAWS;
+      cmd[3] = (char)TCIAC;
+      cmd[4] = (char)TCSB;
+      cmd[5] = (char)TONAWS;
+      cmd[6] = (char)((x >> 8) & 0xff);
+      cmd[7] = (char)(x & 0xff);
+      cmd[8] = (char)((y >> 8) & 0xff);
+      cmd[9] = (char)(y & 0xff);
+      cmd[10] = (char)TCIAC;
+      cmd[11] = (char)TCSE;
+      socket->writeBlock(cmd);
+      socket->flush();
+      return;
+    }
     naws = 0;
 
     /*
